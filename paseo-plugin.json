@@ -1,0 +1,18 @@
+{
+  "id": "multi-row-tabs",
+  "name": "Multi-Row Tabs",
+  "description": "Wrap workspace tabs into multiple rows (VS Code wrapTabs style) so open agent tabs stay readable without truncation or horizontal scrolling.",
+  "icon": "assets/icon.png",
+  "media": [
+    "assets/preview.png"
+  ],
+  "requirements": {
+    "paseo": ">=0.18.0"
+  },
+  "translations": {
+    "zh-CN": {
+      "name": "多行标签页",
+      "description": "类似 VS Code 的多行自动换行标签栏，让多个 Agent 标签完整展示、不再被挤压遮挡，支持自定义宽度、最大行数与紧凑模式。"
+    }
+  }
+}
