@@ -73,16 +73,19 @@ export function buildMultiRowTabsCss(settings: MultiRowTabsSettings): string {
     ].join("\n  ");
   }
 
+  const tabChipSelector =
+    '[data-testid^="workspace-tab-"][aria-selected]:not([data-testid^="workspace-tab-modified-"]):not([data-testid^="workspace-tab-tooltip-"]):not([data-testid^="workspace-tab-context-"]):not([data-testid^="workspace-tab-menu-"])';
+
   const itemRules = settings.fillRowWidth
     ? `
-${rowScope} [data-testid="workspace-tabs-scroll"] > div > div:has([data-testid^="workspace-tab-"]) {
+${rowScope} [data-testid="workspace-tabs-scroll"] > div > div:has(${tabChipSelector}) {
   flex: 1 1 ${minWidthPx}px !important;
   min-width: ${minWidthPx}px !important;
   max-width: ${maxWidthCss} !important;
   box-sizing: border-box !important;
 }
 
-${rowScope} [data-testid^="workspace-tab-"] {
+${rowScope} ${tabChipSelector} {
   width: 100% !important;
   min-width: 0 !important;
   max-width: 100% !important;
@@ -90,13 +93,13 @@ ${rowScope} [data-testid^="workspace-tab-"] {
 }
 `
     : `
-${rowScope} [data-testid="workspace-tabs-scroll"] > div > div:has([data-testid^="workspace-tab-"]) {
+${rowScope} [data-testid="workspace-tabs-scroll"] > div > div:has(${tabChipSelector}) {
   flex: 0 1 auto !important;
   min-width: 0 !important;
   max-width: 100% !important;
 }
 
-${rowScope} [data-testid^="workspace-tab-"] {
+${rowScope} ${tabChipSelector} {
   width: auto !important;
   min-width: ${minWidthPx}px !important;
   max-width: ${maxWidthCss} !important;
