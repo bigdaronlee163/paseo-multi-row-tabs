@@ -1,7 +1,7 @@
 {
   "name": "multi-row-tabs",
   "private": true,
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "VS Code-style multi-row wrapping workspace tabs for Paseo desktop and web.",
   "license": "MIT",
   "repository": {

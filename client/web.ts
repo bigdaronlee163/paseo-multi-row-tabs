@@ -13,6 +13,7 @@ interface StyleElement {
   id: string;
   textContent: string | null;
   remove(): void;
+  setAttribute(name: string, value: string): void;
 }
 declare const document:
   | {
@@ -22,12 +23,13 @@ declare const document:
     }
   | undefined;
 
-const STYLE_ID = "paseo-plugin-multi-row-tabs";
+const STYLE_ATTR = "data-paseo-multi-row-tabs";
 
 type SettingsListener = (settings: MultiRowTabsSettings) => void;
 
 let cachedSettings: MultiRowTabsSettings = { ...DEFAULT_MULTI_ROW_TABS_SETTINGS };
 let styleActive = false;
+let ownedStyleEl: StyleElement | null = null;
 const listeners = new Set<SettingsListener>();
 
 export function getCachedMultiRowTabsSettings(): MultiRowTabsSettings {
@@ -65,7 +67,7 @@ export function buildMultiRowTabsCss(settings: MultiRowTabsSettings): string {
   let maxScrollHeightRule = "max-height: none !important;\n  overflow-y: visible !important;";
   if (settings.maxRows !== "unlimited") {
     const rows = Math.max(1, Number(settings.maxRows) || 4);
-    const maxHeightPx = rows * tabHeightPx + (rows - 1) * rowGapPx + 4;
+    const maxHeightPx = rows * tabHeightPx + (rows - 1) * rowGapPx + 8;
     maxScrollHeightRule = [
       `max-height: ${maxHeightPx}px !important;`,
       "overflow-y: auto !important;",
@@ -90,6 +92,7 @@ ${rowScope} ${tabChipSelector} {
   min-width: 0 !important;
   max-width: 100% !important;
   height: ${tabHeightPx}px !important;
+  overflow: hidden !important;
 }
 `
     : `
@@ -104,6 +107,7 @@ ${rowScope} ${tabChipSelector} {
   min-width: ${minWidthPx}px !important;
   max-width: ${maxWidthCss} !important;
   height: ${tabHeightPx}px !important;
+  overflow: hidden !important;
 }
 `;
 
@@ -134,6 +138,19 @@ ${rowScope} [data-testid="workspace-tabs-scroll"] {
   ${maxScrollHeightRule}
 }
 
+${rowScope} [data-testid="workspace-tabs-scroll"]::-webkit-scrollbar {
+  width: 6px;
+}
+
+${rowScope} [data-testid="workspace-tabs-scroll"]::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+${rowScope} [data-testid="workspace-tabs-scroll"]::-webkit-scrollbar-thumb {
+  background: rgba(128, 128, 128, 0.35);
+  border-radius: 3px;
+}
+
 ${rowScope} [data-testid="workspace-tabs-scroll"] > div {
   display: flex !important;
   flex-direction: row !important;
@@ -158,23 +175,24 @@ function applyStyleElement(settings: MultiRowTabsSettings): void {
   }
 
   const css = buildMultiRowTabsCss(settings);
-  const existing = document.getElementById(STYLE_ID);
   if (!css) {
-    existing?.remove();
+    ownedStyleEl?.remove();
+    ownedStyleEl = null;
     return;
   }
 
-  if (existing) {
-    if (existing.textContent !== css) {
-      existing.textContent = css;
+  if (ownedStyleEl) {
+    if (ownedStyleEl.textContent !== css) {
+      ownedStyleEl.textContent = css;
     }
     return;
   }
 
   const style = document.createElement("style");
-  style.id = STYLE_ID;
+  style.setAttribute(STYLE_ATTR, "1");
   style.textContent = css;
   document.head.appendChild(style);
+  ownedStyleEl = style;
 }
 
 export function updateCachedMultiRowTabsSettings(patch: Partial<MultiRowTabsSettings>): void {
@@ -212,9 +230,8 @@ export function installMultiRowTabsStyle(): () => void {
   applyStyleElement(cachedSettings);
   return () => {
     styleActive = false;
-    if (Platform.OS === "web" && typeof document !== "undefined") {
-      document.getElementById(STYLE_ID)?.remove();
-    }
+    ownedStyleEl?.remove();
+    ownedStyleEl = null;
   };
 }
 
