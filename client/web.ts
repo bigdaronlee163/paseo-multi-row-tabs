@@ -78,13 +78,41 @@ export function buildMultiRowTabsCss(settings: MultiRowTabsSettings): string {
   const tabChipSelector =
     '[data-testid^="workspace-tab-"][aria-selected]:not([data-testid^="workspace-tab-modified-"]):not([data-testid^="workspace-tab-tooltip-"]):not([data-testid^="workspace-tab-context-"]):not([data-testid^="workspace-tab-menu-"])';
 
+  // Support all Paseo workspace tab-strip DOM trees without version sniffing:
+  // 1) Paseo 0.23+ fit-content mode: SortableList itself carries workspace-tabs-scroll (multiple direct children)
+  // 2) Paseo 0.18-0.22: ScrollView[workspace-tabs-scroll] > div:only-child (tabsContent) > SortableItem
+  // 3) Paseo 0.23+ overflow mode: ScrollView[workspace-tabs-scroll] > div:only-child > div:only-child (SortableList) > SortableRow
+  const scrollWrapContainers = [
+    `${rowScope} [data-testid="workspace-tabs-scroll"] > div:only-child`,
+    `${rowScope} [data-testid="workspace-tabs-scroll"] > div:only-child > div:only-child:has(> div:not(:only-child))`,
+  ].join(",\n");
+
+  const tabItemSelector = [
+    `${rowScope} [data-testid="workspace-tabs-scroll"] > div:not(:only-child):has(${tabChipSelector})`,
+    `${rowScope} [data-testid="workspace-tabs-scroll"] > div:only-child > div:not(:only-child):has(${tabChipSelector})`,
+    `${rowScope} [data-testid="workspace-tabs-scroll"] > div:only-child > div:only-child > div:not(:only-child):has(${tabChipSelector})`,
+  ].join(",\n");
+
+  const tabItemInnerWrappers = [
+    `${rowScope} [data-testid="workspace-tabs-scroll"] > div:not(:only-child):has(${tabChipSelector}) div:has(${tabChipSelector})`,
+    `${rowScope} [data-testid="workspace-tabs-scroll"] > div:only-child > div:not(:only-child):has(${tabChipSelector}) div:has(${tabChipSelector})`,
+    `${rowScope} [data-testid="workspace-tabs-scroll"] > div:only-child > div:only-child > div:not(:only-child):has(${tabChipSelector}) div:has(${tabChipSelector})`,
+  ].join(",\n");
+
   const itemRules = settings.fillRowWidth
     ? `
-${rowScope} [data-testid="workspace-tabs-scroll"] > div > div:has(${tabChipSelector}) {
+${tabItemSelector} {
   flex: 1 1 ${minWidthPx}px !important;
   min-width: ${minWidthPx}px !important;
   max-width: ${maxWidthCss} !important;
   box-sizing: border-box !important;
+}
+
+${tabItemInnerWrappers} {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
 }
 
 ${rowScope} ${tabChipSelector} {
@@ -96,10 +124,11 @@ ${rowScope} ${tabChipSelector} {
 }
 `
     : `
-${rowScope} [data-testid="workspace-tabs-scroll"] > div > div:has(${tabChipSelector}) {
+${tabItemSelector} {
   flex: 0 1 auto !important;
+  width: auto !important;
   min-width: 0 !important;
-  max-width: 100% !important;
+  max-width: ${maxWidthCss} !important;
 }
 
 ${rowScope} ${tabChipSelector} {
@@ -112,7 +141,7 @@ ${rowScope} ${tabChipSelector} {
 `;
 
   return `
-/* Multi-Row Tabs (VS Code wrapTabs style for Paseo desktop/web) */
+/* Multi-Row Tabs (VS Code wrapTabs style for Paseo desktop/web 0.18-0.23+) */
 ${rowScope} {
   height: auto !important;
   min-height: ${rowMinHeightPx}px !important;
@@ -132,7 +161,16 @@ ${rowScope} [data-testid^="workspace-tabs-scroll-shade"] {
 }
 
 ${rowScope} [data-testid="workspace-tabs-scroll"] {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  align-content: flex-start !important;
+  row-gap: ${rowGapPx}px !important;
+  column-gap: 0px !important;
   flex: 1 1 auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
   height: auto !important;
   overflow-x: hidden !important;
   ${maxScrollHeightRule}
@@ -151,7 +189,7 @@ ${rowScope} [data-testid="workspace-tabs-scroll"]::-webkit-scrollbar-thumb {
   border-radius: 3px;
 }
 
-${rowScope} [data-testid="workspace-tabs-scroll"] > div {
+${scrollWrapContainers} {
   display: flex !important;
   flex-direction: row !important;
   flex-wrap: wrap !important;
